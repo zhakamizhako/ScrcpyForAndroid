@@ -6,16 +6,22 @@ import android.os.RemoteException;
 import android.view.IRotationWatcher;
 import android.view.InputEvent;
 
+import org.server.scrcpy.wrappers.InputManager;
 import org.server.scrcpy.wrappers.ServiceManager;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 
 public final class Device {
 
     // private final ServiceManager serviceManager = new ServiceManager();
     private ScreenInfo screenInfo;
     private RotationListener rotationListener;
+    private int displayId;
 
     public Device(Options options) {
-        screenInfo = computeScreenInfo(options.getMaxSize());
+        this.displayId = options.getDisplayId();
+        screenInfo = computeScreenInfo(options.getMaxSize(), options.getDisplayId());
         registerRotationWatcher(new IRotationWatcher.Stub() {
             @Override
             public void onRotationChanged(int rotation) throws RemoteException {
@@ -39,14 +45,20 @@ public final class Device {
         return screenInfo;
     }
 
+    public int getDisplayId() {
+        return displayId;
+    }
+
     @SuppressWarnings("checkstyle:MagicNumber")
-    private ScreenInfo computeScreenInfo(int maxSize) {
+    private ScreenInfo computeScreenInfo(int maxSize, int displayId) {
         // Compute the video size and the padding of the content inside this video.
         // Principle:
         // - scale down the great side of the screen to maxSize (if necessary);
         // - scale down the other side so that the aspect ratio is preserved;
         // - round this value to the nearest multiple of 8 (H.264 only accepts multiples of 8)
-        DisplayInfo displayInfo = ServiceManager.getDisplayManager().getDisplayInfo();
+        DisplayInfo displayInfo = displayId == 0
+                ? ServiceManager.getDisplayManager().getDisplayInfo()
+                : ServiceManager.getDisplayManager().getDisplayInfo(displayId);
         boolean rotated = (displayInfo.getRotation() & 1) != 0;
         Size deviceSize = displayInfo.getSize();
         int w = deviceSize.getWidth() & ~7; // in case it's not a multiple of 8
@@ -89,7 +101,31 @@ public final class Device {
     }
 
     public boolean injectInputEvent(InputEvent inputEvent, int mode) {
-        return ServiceManager.getInputManager().injectInputEvent(inputEvent, mode);
+        return injectInputEvent(inputEvent, mode, displayId);
+    }
+
+    public boolean injectInputEvent(InputEvent inputEvent, int mode, int targetDisplayId) {
+        setInputEventDisplayId(inputEvent, targetDisplayId);
+        return ServiceManager.getInputManager().injectInputEvent(inputEvent, targetDisplayId, mode);
+    }
+
+    private static void setInputEventDisplayId(InputEvent event, int displayId) {
+        // Try the @hide setDisplayId() method first (same as what `input -d` uses)
+        try {
+            Method m = InputEvent.class.getDeclaredMethod("setDisplayId", int.class);
+            m.setAccessible(true);
+            m.invoke(event, displayId);
+            return;
+        } catch (Exception ignored) {
+        }
+        // Fall back to direct field access
+        try {
+            Field field = InputEvent.class.getDeclaredField("mDisplayId");
+            field.setAccessible(true);
+            field.setInt(event, displayId);
+        } catch (Exception e) {
+            Ln.w("Could not set displayId on input event: " + e);
+        }
     }
 
     public boolean isScreenOn() {

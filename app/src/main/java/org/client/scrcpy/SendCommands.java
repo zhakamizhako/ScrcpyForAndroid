@@ -25,11 +25,11 @@ public class SendCommands {
 
     }
 
-    public CmdStatus SendAdbCommands(Context context, final String ip, int port, int forwardport, String localip, int bitrate, int size) {
-        return this.SendAdbCommands(context, null, ip, port, forwardport, localip, bitrate, size);
+    public CmdStatus SendAdbCommands(Context context, final String ip, int port, int forwardport, String localip, int bitrate, int size, boolean noAudio, int displayId) {
+        return this.SendAdbCommands(context, null, ip, port, forwardport, localip, bitrate, size, noAudio, displayId);
     }
 
-    public CmdStatus SendAdbCommands(Context context, final byte[] fileBase64, final String ip, int port, int forwardport, String localip, int bitrate, int size) {
+    public CmdStatus SendAdbCommands(Context context, final byte[] fileBase64, final String ip, int port, int forwardport, String localip, int bitrate, int size, boolean noAudio, int displayId) {
         AtomicReference<CmdStatus> status = new AtomicReference<>(CmdStatus.RUNNING);
         String[] commands = new String[]{
                 "-s", ip + ":" + port,
@@ -40,7 +40,9 @@ public class SendCommands {
                 "org.server.scrcpy.Server",
                 "/" + localip,
                 Long.toString(size),
-                Long.toString(bitrate) + ";"
+                Long.toString(bitrate),
+                Boolean.toString(noAudio),
+                Integer.toString(displayId) + ";"
         };
         ThreadUtils.execute(() -> {
             try {

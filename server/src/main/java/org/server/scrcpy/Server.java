@@ -17,7 +17,7 @@ public final class Server {
 
         final Device device = new Device(options);
         try (DroidConnection connection = DroidConnection.open(ip)) {
-            ScreenEncoder screenEncoder = new ScreenEncoder(options.getBitRate());
+            ScreenEncoder screenEncoder = new ScreenEncoder(options.getBitRate(), options.isNoAudio());
 
             // asynchronous
             startEventController(device, connection);
@@ -73,9 +73,14 @@ public final class Server {
         if (args.length < 4) {
             return options;
         }
-        // use "adb forward" instead of "adb tunnel"? (so the server must listen)
-        boolean tunnelForward = Boolean.parseBoolean(args[3]);
-        options.setTunnelForward(tunnelForward);
+        boolean noAudio = Boolean.parseBoolean(args[3]);
+        options.setNoAudio(noAudio);
+
+        if (args.length < 5) {
+            return options;
+        }
+        int displayId = Integer.parseInt(args[4]);
+        options.setDisplayId(displayId);
         return options;
     }
 

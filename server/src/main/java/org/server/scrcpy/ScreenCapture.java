@@ -9,6 +9,7 @@ import android.view.Surface;
 
 import org.server.scrcpy.wrappers.ServiceManager;
 import org.server.scrcpy.wrappers.SurfaceControl;
+import org.server.scrcpy.DisplayInfo;
 
 
 public class ScreenCapture {
@@ -39,12 +40,13 @@ public class ScreenCapture {
 
         try {
             virtualDisplay = ServiceManager.getDisplayManager()
-                    .createVirtualDisplay("scrcpy", videoRect.width(), videoRect.height(), 0, surface);
+                    .createVirtualDisplay("scrcpy", videoRect.width(), videoRect.height(), device.getDisplayId(), surface);
             Ln.d("Display: using DisplayManager API");
         } catch (Exception displayManagerException) {
             try {
                 display = createDisplay();
-                setDisplaySurface(display, surface, deviceRect, videoRect);
+                DisplayInfo displayInfo = ServiceManager.getDisplayManager().getDisplayInfo(device.getDisplayId());
+                setDisplaySurface(display, surface, deviceRect, videoRect, displayInfo.getLayerStack());
             } catch (Exception surfaceControlException) {
                 throw new AssertionError("Could not create display");
             }
@@ -71,12 +73,12 @@ public class ScreenCapture {
         return SurfaceControl.createDisplay("scrcpy", secure);
     }
 
-    private static void setDisplaySurface(IBinder display, Surface surface, Rect deviceRect, Rect displayRect) {
+    private static void setDisplaySurface(IBinder display, Surface surface, Rect deviceRect, Rect displayRect, int layerStack) {
         SurfaceControl.openTransaction();
         try {
             SurfaceControl.setDisplaySurface(display, surface);
             SurfaceControl.setDisplayProjection(display, 0, deviceRect, displayRect);
-            SurfaceControl.setDisplayLayerStack(display, 0);
+            SurfaceControl.setDisplayLayerStack(display, layerStack);
         } finally {
             SurfaceControl.closeTransaction();
         }

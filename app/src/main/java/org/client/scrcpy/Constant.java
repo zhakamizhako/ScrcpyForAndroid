@@ -14,4 +14,7 @@ public class Constant {
     public static final String HISTORY_LIST_KEY = "history_list_key";
     public static final String USER_ID = "user_id";
 
+    public static final String CONTROL_NO_AUDIO = "no_audio";
+    public static final String DISPLAY_ID = "display_id";
+
 }

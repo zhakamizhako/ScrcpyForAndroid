@@ -76,6 +76,8 @@ public class MainActivity extends Activity implements Scrcpy.ServiceCallbacks, S
     private SendCommands sendCommands;
     private int videoBitrate;
     private int delayControl;
+    private boolean noAudio;
+    private int displayId;
     private Context context;
     private String serverAdr = null;
     private SurfaceView surfaceView;
@@ -335,6 +337,11 @@ public class MainActivity extends Activity implements Scrcpy.ServiceCallbacks, S
         }
         aSwitch0.setChecked(PreUtils.get(context, Constant.CONTROL_NO, false));
         aSwitch1.setChecked(PreUtils.get(context, Constant.CONTROL_NAV, false));
+        final Switch switchNoAudio = findViewById(R.id.switch_no_audio);
+        switchNoAudio.setChecked(PreUtils.get(context, Constant.CONTROL_NO_AUDIO, false));
+        final EditText editTextDisplayId = findViewById(R.id.editText_display_id);
+        int savedDisplayId = PreUtils.get(context, Constant.DISPLAY_ID, 0);
+        editTextDisplayId.setText(String.valueOf(savedDisplayId));
         setSpinner(R.array.options_resolution_values, R.id.spinner_video_resolution, Constant.PREFERENCE_SPINNER_RESOLUTION);
         setSpinner(R.array.options_bitrate_keys, R.id.spinner_video_bitrate, Constant.PREFERENCE_SPINNER_BITRATE);
         setSpinner(R.array.options_delay_keys, R.id.delay_control_spinner, Constant.PREFERENCE_SPINNER_DELAY);
@@ -473,8 +480,16 @@ public class MainActivity extends Activity implements Scrcpy.ServiceCallbacks, S
         boolean no_control = a_Switch0.isChecked();
         final Switch a_Switch1 = findViewById(R.id.switch1);
         boolean nav = a_Switch1.isChecked();
+        final Switch switchNoAudio = findViewById(R.id.switch_no_audio);
+        noAudio = switchNoAudio.isChecked();
         PreUtils.put(context, Constant.CONTROL_NO, no_control);
         PreUtils.put(context, Constant.CONTROL_NAV, nav);
+        PreUtils.put(context, Constant.CONTROL_NO_AUDIO, noAudio);
+
+        final EditText editTextDisplayId = findViewById(R.id.editText_display_id);
+        String displayIdStr = editTextDisplayId.getText().toString().trim();
+        displayId = TextUtils.isEmpty(displayIdStr) ? 0 : Integer.parseInt(displayIdStr);
+        PreUtils.put(context, Constant.DISPLAY_ID, displayId);
 
         final String[] videoResolutions = getResources().getStringArray(R.array.options_resolution_values)[videoResolutionSpinner.getSelectedItemPosition()].split("x");
         screenHeight = Integer.parseInt(videoResolutions[0]);
@@ -765,7 +780,8 @@ public class MainActivity extends Activity implements Scrcpy.ServiceCallbacks, S
                         serverPort,
                         localForwardPort,
                         Scrcpy.LOCAL_IP,
-                        videoBitrate, Math.max(screenHeight, screenWidth));
+                        videoBitrate, Math.max(screenHeight, screenWidth),
+                        noAudio, displayId);
                 if (sendStatus == SendCommands.CmdStatus.SUCCESS) {
                     ThreadUtils.post(() -> {
                         if (!MainActivity.this.isFinishing()) {
