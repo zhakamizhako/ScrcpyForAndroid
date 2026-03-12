@@ -144,12 +144,20 @@ public class Scrcpy extends Service {
             remoteW = Math.max(remote_dev_resolution[0], remote_dev_resolution[1]);
             remoteH = Math.min(remote_dev_resolution[0], remote_dev_resolution[1]);
 
-            realW = Math.min(remoteW, screenWidth);
+            if (screenWidth > 0) {
+                realW = Math.min(remoteW, screenWidth);
+            } else {
+                realW = remoteW;
+            }
             realH = realW * remoteH / remoteW;
         } else {
             remoteW = Math.min(remote_dev_resolution[0], remote_dev_resolution[1]);
             remoteH = Math.max(remote_dev_resolution[0], remote_dev_resolution[1]);
-            realH = Math.min(remoteH, screenHeight);
+            if (screenHeight > 0) {
+                realH = Math.min(remoteH, screenHeight);
+            } else {
+                realH = remoteH;
+            }
             realW = realH * remoteW / remoteH;
         }
 
@@ -285,6 +293,11 @@ public class Scrcpy extends Service {
                     int i = remote_dev_resolution[0];
                     remote_dev_resolution[0] = remote_dev_resolution[1];
                     remote_dev_resolution[1] = i;
+                }
+                // Auto mode: derive dimensions from device resolution
+                if (screenWidth == 0 || screenHeight == 0) {
+                    screenWidth = Math.min(remote_dev_resolution[0], remote_dev_resolution[1]);
+                    screenHeight = Math.max(remote_dev_resolution[0], remote_dev_resolution[1]);
                 }
                 socket_status = true;
 

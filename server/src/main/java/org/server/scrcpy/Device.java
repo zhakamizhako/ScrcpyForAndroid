@@ -105,6 +105,11 @@ public final class Device {
     }
 
     public boolean injectInputEvent(InputEvent inputEvent, int mode, int targetDisplayId) {
+        if (targetDisplayId == 0) {
+            // For default display, use the original simple injection path
+            return ServiceManager.getInputManager().injectInputEvent(inputEvent, mode);
+        }
+        // For non-default displays, set displayId and use display-aware injection
         setInputEventDisplayId(inputEvent, targetDisplayId);
         return ServiceManager.getInputManager().injectInputEvent(inputEvent, targetDisplayId, mode);
     }

@@ -491,9 +491,15 @@ public class MainActivity extends Activity implements Scrcpy.ServiceCallbacks, S
         displayId = TextUtils.isEmpty(displayIdStr) ? 0 : Integer.parseInt(displayIdStr);
         PreUtils.put(context, Constant.DISPLAY_ID, displayId);
 
-        final String[] videoResolutions = getResources().getStringArray(R.array.options_resolution_values)[videoResolutionSpinner.getSelectedItemPosition()].split("x");
-        screenHeight = Integer.parseInt(videoResolutions[0]);
-        screenWidth = Integer.parseInt(videoResolutions[1]);
+        String selectedResolution = getResources().getStringArray(R.array.options_resolution_values)[videoResolutionSpinner.getSelectedItemPosition()];
+        if ("Auto".equals(selectedResolution)) {
+            screenHeight = 0;
+            screenWidth = 0;
+        } else {
+            final String[] videoResolutions = selectedResolution.split("x");
+            screenHeight = Integer.parseInt(videoResolutions[0]);
+            screenWidth = Integer.parseInt(videoResolutions[1]);
+        }
         videoBitrate = getResources().getIntArray(R.array.options_bitrate_values)[videoBitrateSpinner.getSelectedItemPosition()];
         delayControl = getResources().getIntArray(R.array.options_delay_values)[delayControlSpinner.getSelectedItemPosition()];
     }

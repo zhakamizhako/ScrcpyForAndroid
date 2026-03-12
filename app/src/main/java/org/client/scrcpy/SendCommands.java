@@ -99,6 +99,8 @@ public class SendCommands {
     private CmdStatus startPortForward(Context context, String ip, int port, int serverport) {
         Log.i("Scrcpy", "try connect to ip: " + ip);
         AdbHelper.adbCmd(App.mContext, "connect", ip + ":" + port);
+        // Kill any old server process before pushing and starting a new one
+        AdbHelper.adbCmd(App.mContext, "-s", ip + ":" + port, "shell", "pkill", "-f", "scrcpy-server");
         // 复制server端到可执行目录
         String pushRet = AdbHelper.adbCmd(App.mContext, "-s", ip + ":" + port, "push", new File(
                 context.getExternalFilesDir("scrcpy"), "scrcpy-server.jar"

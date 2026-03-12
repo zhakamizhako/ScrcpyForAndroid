@@ -82,7 +82,7 @@ public class EventController {
         long now = SystemClock.uptimeMillis();
         if (buffer[2] == 0 && buffer[3] == 0) {
             if (buffer[0] == 28) {
-                proximity = true;           // Proximity event
+                proximity = true;
             } else if (buffer[0] == 29) {
                 proximity = false;
             } else {
@@ -105,20 +105,6 @@ public class EventController {
                 }
 
             } else {
-//                        if (action == MotionEvent.ACTION_DOWN) {
-//                            lastMouseDown = now;
-//                        }
-//                        int button = buffer[1];
-//                        int X = buffer[2];
-//                        int Y = buffer[3];
-////                        new android.graphics.Point(point.getX(), point.getY())
-//                        Point point = new Point(X, Y);
-//                        Point newpoint = device.NewgetPhysicalPoint(point);
-//                        setPointerCoords(newpoint);
-//                        MotionEvent event = MotionEvent.obtain(lastMouseDown, now, action, 1, pointerProperties, pointerCoords, 0, button, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0);
-//                        injectEvent(event);
-
-                // 为支持多点触控，新增 buffer[4] 这个字节
                 Point point = new Point(buffer[2], buffer[3]);
                 Point newpoint = device.NewgetPhysicalPoint(point);
                 injectTouch(action, buffer[4], newpoint, buffer[1]);
@@ -137,6 +123,7 @@ public class EventController {
                 switch (mediaPacket.type) {
                     case CONTROL:
                         injectControlEvenv(((ControlPacket) mediaPacket).data);
+                        break;
                     case COMMAND:
                         // TODO 实现额外的命令或方法
                         break;
@@ -161,27 +148,10 @@ public class EventController {
         }
         Pointer pointer = pointersState.get(pointerIndex);
         pointer.setPoint(point);
-//        pointer.setPressure(pressure);
         pointer.setPressure(1.0f);
 
-        int source;
-//        boolean activeSecondaryButtons = ((actionButton | buttons) & ~MotionEvent.BUTTON_PRIMARY) != 0;
-//        if (pointerId == POINTER_ID_MOUSE && (action == MotionEvent.ACTION_HOVER_MOVE || activeSecondaryButtons)) {
-//            // real mouse event, or event incompatible with a finger
-//            pointerProperties[pointerIndex].toolType = MotionEvent.TOOL_TYPE_MOUSE;
-//            source = InputDevice.SOURCE_MOUSE;
-//            pointer.setUp(buttons == 0);
-//        } else {
-//            // POINTER_ID_GENERIC_FINGER, POINTER_ID_VIRTUAL_FINGER or real touch from device
-//            pointerProperties[pointerIndex].toolType = MotionEvent.TOOL_TYPE_FINGER;
-//            source = InputDevice.SOURCE_TOUCHSCREEN;
-//            // Buttons must not be set for touch events
-//            buttons = 0;
-//            pointer.setUp(action == MotionEvent.ACTION_UP);
-//        }
-
         pointerProperties[pointerIndex].toolType = MotionEvent.TOOL_TYPE_FINGER;
-        source = InputDevice.SOURCE_TOUCHSCREEN;
+        int source = InputDevice.SOURCE_TOUCHSCREEN;
 
         boolean pointerUp = action == MotionEvent.ACTION_UP;
         int actionType = action & MotionEvent.ACTION_MASK;
@@ -197,77 +167,16 @@ public class EventController {
             }
         } else {
             // secondary pointers must use ACTION_POINTER_* ORed with the pointerIndex
-            // 与原版 scrcpy 相比，Android 传输的触控信息已经包含 ACTION_POINTER_UP ，此处需要新增兼容，否则多点触控会出现异常
             if (action == MotionEvent.ACTION_UP || actionType == MotionEvent.ACTION_POINTER_UP) {
                 action = MotionEvent.ACTION_POINTER_UP | (pointerIndex << MotionEvent.ACTION_POINTER_INDEX_SHIFT);
-                // Ln.w("按钮 Pointer 抬起");
             } else if (action == MotionEvent.ACTION_DOWN || actionType == MotionEvent.ACTION_POINTER_DOWN) {
                 action = MotionEvent.ACTION_POINTER_DOWN | (pointerIndex << MotionEvent.ACTION_POINTER_INDEX_SHIFT);
-                // Ln.w("按钮 Pointer 按下");
             }
         }
-        // Ln.w("按钮事件，" + action + " ,lastMouseDown: " + lastMouseDown + " , now: " + now + " , pointerId: " + pointerId + " pointerCount: " + pointerCount);
-
-        /* If the input device is a mouse (on API >= 23):
-         *   - the first button pressed must first generate ACTION_DOWN;
-         *   - all button pressed (including the first one) must generate ACTION_BUTTON_PRESS;
-         *   - all button released (including the last one) must generate ACTION_BUTTON_RELEASE;
-         *   - the last button released must in addition generate ACTION_UP.
-         *
-         * Otherwise, Chrome does not work properly: <https://github.com/Genymobile/scrcpy/issues/3635>
-         */
-//        if (Build.VERSION.SDK_INT >= AndroidVersions.API_23_ANDROID_6_0 && source == InputDevice.SOURCE_MOUSE) {
-//            if (action == MotionEvent.ACTION_DOWN) {
-//                if (actionButton == buttons) {
-//                    // First button pressed: ACTION_DOWN
-//                    MotionEvent downEvent = MotionEvent.obtain(lastTouchDown, now, MotionEvent.ACTION_DOWN, pointerCount, pointerProperties,
-//                            pointerCoords, 0, buttons, 1f, 1f, DEFAULT_DEVICE_ID, 0, source, 0);
-//                    if (!Device.injectEvent(downEvent, targetDisplayId, Device.INJECT_MODE_ASYNC)) {
-//                        return false;
-//                    }
-//                }
-//
-//                // Any button pressed: ACTION_BUTTON_PRESS
-//                MotionEvent pressEvent = MotionEvent.obtain(lastTouchDown, now, MotionEvent.ACTION_BUTTON_PRESS, pointerCount, pointerProperties,
-//                        pointerCoords, 0, buttons, 1f, 1f, DEFAULT_DEVICE_ID, 0, source, 0);
-//                if (!InputManager.setActionButton(pressEvent, actionButton)) {
-//                    return false;
-//                }
-//                if (!Device.injectEvent(pressEvent, targetDisplayId, Device.INJECT_MODE_ASYNC)) {
-//                    return false;
-//                }
-//
-//                return true;
-//            }
-//
-//            if (action == MotionEvent.ACTION_UP) {
-//                // Any button released: ACTION_BUTTON_RELEASE
-//                MotionEvent releaseEvent = MotionEvent.obtain(lastTouchDown, now, MotionEvent.ACTION_BUTTON_RELEASE, pointerCount, pointerProperties,
-//                        pointerCoords, 0, buttons, 1f, 1f, DEFAULT_DEVICE_ID, 0, source, 0);
-//                if (!InputManager.setActionButton(releaseEvent, actionButton)) {
-//                    return false;
-//                }
-//                if (!Device.injectEvent(releaseEvent, targetDisplayId, Device.INJECT_MODE_ASYNC)) {
-//                    return false;
-//                }
-//
-//                if (buttons == 0) {
-//                    // Last button released: ACTION_UP
-//                    MotionEvent upEvent = MotionEvent.obtain(lastTouchDown, now, MotionEvent.ACTION_UP, pointerCount, pointerProperties,
-//                            pointerCoords, 0, buttons, 1f, 1f, DEFAULT_DEVICE_ID, 0, source, 0);
-//                    if (!Device.injectEvent(upEvent, targetDisplayId, Device.INJECT_MODE_ASYNC)) {
-//                        return false;
-//                    }
-//                }
-//
-//                return true;
-//            }
-//        }
 
         MotionEvent event = MotionEvent.obtain(lastMouseDown, now, action, pointerCount, pointerProperties, pointerCoords, 0, button, 1f, 1f,
                 0, 0, source, 0);
 
-        // return Device.injectEvent(event, targetDisplayId, Device.INJECT_MODE_ASYNC);
         return injectEvent(event);
     }
 
